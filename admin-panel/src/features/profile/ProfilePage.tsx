@@ -3,12 +3,14 @@ import { Moon, Sun } from 'lucide-react';
 import { useAuth } from '../../auth/AuthProvider';
 import { requiresTwoFactor, roleLabel } from '../../auth/permissions';
 import { Modal } from '../../components/Modal';
+import { useToast } from '../../components/ToastProvider';
 import { useTheme } from '../../theme/ThemeProvider';
 import { getInitials } from '../../utils/format';
 
 export function ProfilePage() {
   const { user, updateProfile } = useAuth();
   const { resolved, setMode } = useTheme();
+  const toast = useToast();
 
   const [name, setName] = useState(user?.name ?? '');
   const [email, setEmail] = useState(user?.email ?? '');
@@ -19,14 +21,13 @@ export function ProfilePage() {
     supportEscalations: true,
   });
   const [pwdOpen, setPwdOpen] = useState(false);
-  const [savedMsg, setSavedMsg] = useState('');
 
   if (!user) return null;
 
   const handleSave = (e: React.FormEvent) => {
     e.preventDefault();
     updateProfile({ name, email, phone });
-    setSavedMsg('Profile changes saved.');
+    toast.success('Profile changes saved.');
   };
 
   return (
@@ -37,13 +38,6 @@ export function ProfilePage() {
           Your account and security.
         </p>
       </div>
-
-      {savedMsg && (
-        <div className="zg-card px-4 py-3 text-[13px] font-semibold flex items-center justify-between" style={{ borderColor: 'var(--zg-success)', color: 'var(--zg-success)' }}>
-          <span>{savedMsg}</span>
-          <button type="button" onClick={() => setSavedMsg('')} className="underline text-[12px]">Dismiss</button>
-        </div>
-      )}
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
         <form onSubmit={handleSave} className="lg:col-span-6 zg-card p-6 space-y-4">
@@ -186,7 +180,7 @@ export function ProfilePage() {
               type="button"
               onClick={() => {
                 setPwdOpen(false);
-                setSavedMsg('Password updated; other sessions signed out.');
+                toast.success('Password updated; other sessions signed out.');
               }}
               className="zg-btn-primary px-4 py-2 text-[13px]"
             >

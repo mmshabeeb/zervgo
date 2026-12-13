@@ -4,13 +4,16 @@ import { Download, Repeat, UserCheck, UserPlus, UserX } from 'lucide-react';
 import { adminApi } from '../../api/adminApi';
 import { useAuth } from '../../auth/AuthProvider';
 import { Modal } from '../../components/Modal';
+import { TablePageSkeleton } from '../../components/Skeleton';
 import { StatusBadge } from '../../components/StatusBadge';
+import { useToast } from '../../components/ToastProvider';
 import type { AdminCustomer } from '../../types/admin';
 import { exportRowsToCsv, formatInr, getInitials } from '../../utils/format';
 
 export function CustomersPage() {
   const { user } = useAuth();
   const qc = useQueryClient();
+  const toast = useToast();
   const [selected, setSelected] = useState<AdminCustomer | null>(null);
   const [blockTarget, setBlockTarget] = useState<AdminCustomer | null>(null);
   const [blockReason, setBlockReason] = useState('');
@@ -24,11 +27,12 @@ export function CustomersPage() {
   const blockMut = useMutation({
     mutationFn: ({ id, reason }: { id: string; reason?: string }) =>
       adminApi.toggleCustomerBlock(user!.role, user!.name, id, reason),
-    onSuccess: () => {
+    onSuccess: (c) => {
       qc.invalidateQueries({ queryKey: ['admin-customers'] });
       qc.invalidateQueries({ queryKey: ['admin-dashboard'] });
       setBlockTarget(null);
       setBlockReason('');
+      toast.success(`${c.name} account ${c.status === 'blocked' ? 'blocked' : 'unblocked'}.`);
     },
   });
 
@@ -41,7 +45,12 @@ export function CustomersPage() {
       ['Name', 'Phone', 'City', 'Orders', 'Total Spent', 'Joined', 'Status'],
       customers.map((c) => [c.name, c.phone, c.city, c.ordersCount, formatInr(c.totalSpentPaise), c.joinedLabel, c.status])
     );
+    toast.info(`Exported ${customers.length} customers to CSV.`);
   };
+
+  if (isLoading && customers.length === 0) {
+    return <TablePageSkeleton rows={6} withSummary />;
+  }
 
   return (
     <div className="space-y-5">
@@ -91,24 +100,21 @@ export function CustomersPage() {
 
       {/* Table */}
       <div className="zg-card overflow-x-auto">
-        {isLoading ? (
-          <div className="p-8 text-[13.5px]">Loading customers...</div>
-        ) : (
-          <table className="w-full text-left border-collapse min-w-[780px]">
-            <thead>
-              <tr className="border-b text-[11px] font-bold uppercase tracking-wider" style={{ borderColor: 'var(--zg-line)', color: 'var(--zg-text-muted)' }}>
-                <th className="py-3.5 px-4">Customer</th>
-                <th className="py-3.5 px-4">City</th>
-                <th className="py-3.5 px-4">Orders</th>
-                <th className="py-3.5 px-4">Total spent</th>
-                <th className="py-3.5 px-4">Joined</th>
-                <th className="py-3.5 px-4">Status</th>
-                <th className="py-3.5 px-4 text-right">Actions</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y" style={{ borderColor: 'var(--zg-line)' }}>
-              {customers.map((c) => (
-                <tr key={c.id} className="hover:bg-black/[0.02] dark:hover:bg-white/[0.02]" style={{ borderColor: 'var(--zg-line)' }}>
+        <table className="w-full text-left border-collapse min-w-[780px]">
+          <thead>
+            <tr className="border-b text-[11px] font-bold uppercase tracking-wider" style={{ borderColor: 'var(--zg-line)', color: 'var(--zg-text-muted)' }}>
+              <th className="py-3.5 px-4">Customer</th>
+              <th className="py-3.5 px-4">City</th>
+              <th className="py-3.5 px-4">Orders</th>
+              <th className="py-3.5 px-4">Total spent</th>
+              <th className="py-3.5 px-4">Joined</th>
+              <th className="py-3.5 px-4">Status</th>
+              <th className="py-3.5 px-4 text-right">Actions</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y" style={{ borderColor: 'var(--zg-line)' }}>
+            {customers.map((c) => (
+              <tr key={c.id} className="zg-row-hover" style={{ borderColor: 'var(--zg-line)' }}>
                   <td className="py-3.5 px-4">
                     <div className="flex items-center gap-3">
                       <span className="w-9 h-9 rounded-full flex items-center justify-center text-white text-[12px] font-extrabold shrink-0" style={{ backgroundColor: '#0E2E66' }}>
@@ -157,9 +163,8 @@ export function CustomersPage() {
                   </td>
                 </tr>
               ))}
-            </tbody>
-          </table>
-        )}
+          </tbody>
+        </table>
       </div>
 
       {/* View Customer Modal */}

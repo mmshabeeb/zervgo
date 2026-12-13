@@ -3,13 +3,16 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Send } from 'lucide-react';
 import { adminApi } from '../../api/adminApi';
 import { useAuth } from '../../auth/AuthProvider';
+import { SplitPaneSkeleton } from '../../components/Skeleton';
 import { StatusBadge } from '../../components/StatusBadge';
+import { useToast } from '../../components/ToastProvider';
 
 export function SupportPage() {
   const { user, can } = useAuth();
   const qc = useQueryClient();
+  const toast = useToast();
 
-  const { data: tickets = [] } = useQuery({
+  const { data: tickets = [], isLoading } = useQuery({
     queryKey: ['admin-tickets', user?.role],
     queryFn: () => adminApi.getTickets(user!.role),
     enabled: Boolean(user),
@@ -17,7 +20,6 @@ export function SupportPage() {
 
   const [selectedId, setSelectedId] = useState<string>('');
   const [reply, setReply] = useState('');
-  const [notice, setNotice] = useState('');
 
   useEffect(() => {
     if (!selectedId && tickets.length > 0) setSelectedId(tickets[0].id);
@@ -37,7 +39,7 @@ export function SupportPage() {
     mutationFn: () => adminApi.escalateTicket(user!.role, user!.name, activeTicket!.id),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['admin-tickets'] });
-      setNotice('Ticket escalated to Admin role.');
+      toast.info('Ticket escalated to Admin role.');
     },
   });
 
@@ -46,6 +48,10 @@ export function SupportPage() {
     if (!reply.trim() || !activeTicket) return;
     replyMut.mutate();
   };
+
+  if (isLoading && tickets.length === 0) {
+    return <SplitPaneSkeleton />;
+  }
 
   return (
     <div className="space-y-5">
@@ -57,13 +63,6 @@ export function SupportPage() {
           </p>
         </div>
       </div>
-
-      {notice && (
-        <div className="zg-card px-4 py-3 text-[13px] font-semibold flex items-center justify-between" style={{ borderColor: 'var(--zg-info)', color: 'var(--zg-info)' }}>
-          <span>{notice}</span>
-          <button type="button" onClick={() => setNotice('')} className="underline text-[12px]">Dismiss</button>
-        </div>
-      )}
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
         {/* Left Queue */}
@@ -112,7 +111,7 @@ export function SupportPage() {
                 {can('orders_cancel_refund') && activeTicket.orderId && (
                   <button
                     type="button"
-                    onClick={() => setNotice(`Issued ₹500 quick refund for ${activeTicket.orderId} (within support limit).`)}
+                    onClick={() => toast.success(`Issued ₹500 quick refund for ${activeTicket.orderId} (within support limit).`)}
                     className="zg-btn-secondary px-3 py-1.5 text-[12px]"
                     style={{ minHeight: 32 }}
                   >
@@ -134,7 +133,7 @@ export function SupportPage() {
               {activeTicket.messages.map((m) => (
                 <div
                   key={m.id}
-                  className={`flex ${m.sender === 'agent' ? 'justify-end' : 'justify-start'}`}
+                  className={`flex zg-pop-in ${m.sender === 'agent' ? 'justify-end' : 'justify-start'}`}
                 >
                   <div
                     className="max-w-md px-4 py-2.5 rounded-2xl text-[13px]"

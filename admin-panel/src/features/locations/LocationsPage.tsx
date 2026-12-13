@@ -4,19 +4,21 @@ import { Plus, Upload } from 'lucide-react';
 import { adminApi } from '../../api/adminApi';
 import { useAuth } from '../../auth/AuthProvider';
 import { Modal } from '../../components/Modal';
+import { TablePageSkeleton } from '../../components/Skeleton';
+import { useToast } from '../../components/ToastProvider';
 import type { ServiceCity } from '../../types/admin';
 
 export function LocationsPage() {
   const { user } = useAuth();
   const qc = useQueryClient();
+  const toast = useToast();
 
   const [selectedCity, setSelectedCity] = useState<ServiceCity | null>(null);
   const [addOpen, setAddOpen] = useState(false);
   const [newCityName, setNewCityName] = useState('');
   const [newCityState, setNewCityState] = useState('');
-  const [notice, setNotice] = useState('');
 
-  const { data } = useQuery({
+  const { data, isLoading } = useQuery({
     queryKey: ['admin-locations', user?.role],
     queryFn: () => adminApi.getLocations(user!.role),
     enabled: Boolean(user),
@@ -26,14 +28,17 @@ export function LocationsPage() {
     mutationFn: (cityId: string) => adminApi.toggleCityLive(user!.role, user!.name, cityId),
     onSuccess: (city) => {
       qc.invalidateQueries({ queryKey: ['admin-locations'] });
-      setNotice(`${city.name} is now ${city.isLive ? 'Live' : 'Paused (active orders will finish)'}.`);
+      toast.info(`${city.name} is now ${city.isLive ? 'Live' : 'Paused (active orders will finish)'}.`);
     },
   });
 
   const rulesMut = useMutation({
     mutationFn: (next: { maxTravelRadiusKm: number; autoAssignNearest: boolean }) =>
       adminApi.updateServiceRules(user!.role, user!.name, next),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['admin-locations'] }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['admin-locations'] });
+      toast.success('Service rules updated.');
+    },
   });
 
   const addCityMut = useMutation({
@@ -43,9 +48,13 @@ export function LocationsPage() {
       setAddOpen(false);
       setNewCityName('');
       setNewCityState('');
-      setNotice(`Added ${city.name}. Configure areas before turning Live.`);
+      toast.success(`Added ${city.name}. Configure areas before turning Live.`);
     },
   });
+
+  if (isLoading && !data) {
+    return <TablePageSkeleton rows={5} />;
+  }
 
   const cities = data?.cities ?? [];
   const rules = data?.rules ?? { maxTravelRadiusKm: 25, autoAssignNearest: false };
@@ -68,7 +77,7 @@ export function LocationsPage() {
         <div className="flex items-center gap-2.5">
           <button
             type="button"
-            onClick={() => setNotice('CSV/GeoJSON area import wizard ready (demo: 48 Bengaluru polygons loaded).')}
+            onClick={() => toast.info('CSV/GeoJSON area import wizard ready (demo: 48 Bengaluru polygons loaded).')}
             className="zg-btn-secondary px-4 py-2 text-[13px] inline-flex items-center gap-2"
           >
             <Upload className="w-4 h-4" /> Import areas
@@ -78,13 +87,6 @@ export function LocationsPage() {
           </button>
         </div>
       </div>
-
-      {notice && (
-        <div className="zg-card px-4 py-3 text-[13px] font-semibold flex items-center justify-between" style={{ borderColor: 'var(--zg-info)', color: 'var(--zg-info)' }}>
-          <span>{notice}</span>
-          <button type="button" onClick={() => setNotice('')} className="underline text-[12px]">Dismiss</button>
-        </div>
-      )}
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
         {/* Left: Cities Table + Service Rules */}

@@ -1,17 +1,21 @@
 import React, { useState } from 'react';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useSearchParams } from 'react-router-dom';
 import { Download, Plus } from 'lucide-react';
 import { adminApi } from '../../api/adminApi';
 import { useAuth } from '../../auth/AuthProvider';
+import { FilterChips } from '../../components/FilterChips';
 import { Modal } from '../../components/Modal';
+import { TablePageSkeleton } from '../../components/Skeleton';
 import { StageBar } from '../../components/StageBar';
 import { orderBucketLabel, orderTone, StatusBadge } from '../../components/StatusBadge';
+import { useToast } from '../../components/ToastProvider';
 import { exportRowsToCsv, formatInr } from '../../utils/format';
 
 export function OrdersPage() {
   const { user, can } = useAuth();
   const qc = useQueryClient();
+  const toast = useToast();
   const [searchParams, setSearchParams] = useSearchParams();
   const [manualOpen, setManualOpen] = useState(false);
 
@@ -30,19 +34,21 @@ export function OrdersPage() {
     hours: 2,
   });
 
-  const { data, isLoading } = useQuery({
+  const { data, isLoading, isFetching } = useQuery({
     queryKey: ['admin-orders', user?.role, bucket, category, city, q],
     queryFn: () => adminApi.getOrders(user!.role, { bucket, category, city, q }),
     enabled: Boolean(user),
+    placeholderData: keepPreviousData,
   });
 
   const createMutation = useMutation({
     mutationFn: () => adminApi.createManualOrder(user!.role, user!.name, form),
-    onSuccess: () => {
+    onSuccess: (created) => {
       qc.invalidateQueries({ queryKey: ['admin-orders'] });
       qc.invalidateQueries({ queryKey: ['admin-dashboard'] });
       setManualOpen(false);
       setForm({ customerName: '', customerPhone: '+91 ', serviceName: 'AC repair', city: 'Bengaluru', address: '', notes: '', hours: 2 });
+      toast.success(`Manual order ${created.id} created and queued.`);
     },
   });
 
@@ -70,20 +76,25 @@ export function OrdersPage() {
         orderBucketLabel(o.uiBucket),
       ])
     );
+    toast.info(`Exported ${data.items.length} orders to CSV.`);
   };
 
   const chips = [
-    { key: 'all', label: `All ${data?.counts.all ?? 0}` },
-    { key: 'pending_assignment', label: `Pending assignment ${data?.counts.pending_assignment ?? 0}` },
-    { key: 'in_progress', label: `In progress ${data?.counts.in_progress ?? 0}` },
-    { key: 'completed', label: `Completed ${data?.counts.completed ?? 0}` },
-    { key: 'cancelled', label: `Cancelled ${data?.counts.cancelled ?? 0}` },
+    { key: 'all', label: 'All', count: data?.counts.all ?? 0 },
+    { key: 'pending_assignment', label: 'Pending assignment', count: data?.counts.pending_assignment ?? 0 },
+    { key: 'in_progress', label: 'In progress', count: data?.counts.in_progress ?? 0 },
+    { key: 'completed', label: 'Completed', count: data?.counts.completed ?? 0 },
+    { key: 'cancelled', label: 'Cancelled', count: data?.counts.cancelled ?? 0 },
   ];
 
   const handleCreateSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     createMutation.mutate();
   };
+
+  if (isLoading && !data) {
+    return <TablePageSkeleton rows={7} />;
+  }
 
   return (
     <div className="space-y-5">
@@ -110,26 +121,12 @@ export function OrdersPage() {
 
       {/* Filters & Status Chips */}
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-2">
-          {chips.map((c) => {
-            const active = bucket === c.key;
-            return (
-              <button
-                key={c.key}
-                type="button"
-                onClick={() => updateParam('status', c.key)}
-                className="zg-chip px-3.5 py-2 text-[12.5px] font-bold border transition-colors"
-                style={{
-                  backgroundColor: active ? 'var(--zg-red)' : 'var(--zg-surface)',
-                  borderColor: active ? 'var(--zg-red)' : 'var(--zg-line)',
-                  color: active ? '#FFFFFF' : 'var(--zg-text-secondary)',
-                }}
-              >
-                {c.label}
-              </button>
-            );
-          })}
-        </div>
+        <FilterChips
+          options={chips}
+          value={bucket}
+          onChange={(nextKey) => updateParam('status', nextKey)}
+          ariaLabel="Order status filter"
+        />
 
         <div className="flex flex-wrap items-center gap-2.5">
           <select
@@ -163,27 +160,24 @@ export function OrdersPage() {
       </div>
 
       {/* Orders Table */}
-      <div className="zg-card overflow-x-auto">
-        {isLoading ? (
-          <div className="p-8 text-[13.5px]" style={{ color: 'var(--zg-text-secondary)' }}>Loading orders...</div>
-        ) : (
-          <table className="w-full text-left border-collapse min-w-[820px]">
-            <thead>
-              <tr className="border-b text-[11px] font-bold uppercase tracking-wider" style={{ borderColor: 'var(--zg-line)', color: 'var(--zg-text-muted)' }}>
-                <th className="py-3.5 px-4">Order</th>
-                <th className="py-3.5 px-4">Customer</th>
-                <th className="py-3.5 px-4">Worker</th>
-                <th className="py-3.5 px-4">Service</th>
-                <th className="py-3.5 px-4">Schedule</th>
-                <th className="py-3.5 px-4">Amount</th>
-                <th className="py-3.5 px-4">Stage</th>
-                <th className="py-3.5 px-4">Status</th>
-                <th className="py-3.5 px-4 text-right">Action</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y" style={{ borderColor: 'var(--zg-line)' }}>
-              {data?.items.map((o) => (
-                <tr key={o.id} className="hover:bg-black/[0.02] dark:hover:bg-white/[0.02]" style={{ borderColor: 'var(--zg-line)' }}>
+      <div className={`zg-card overflow-x-auto transition-opacity duration-150 ${isFetching ? 'opacity-70' : 'opacity-100'}`}>
+        <table className="w-full text-left border-collapse min-w-[820px]">
+          <thead>
+            <tr className="border-b text-[11px] font-bold uppercase tracking-wider" style={{ borderColor: 'var(--zg-line)', color: 'var(--zg-text-muted)' }}>
+              <th className="py-3.5 px-4">Order</th>
+              <th className="py-3.5 px-4">Customer</th>
+              <th className="py-3.5 px-4">Worker</th>
+              <th className="py-3.5 px-4">Service</th>
+              <th className="py-3.5 px-4">Schedule</th>
+              <th className="py-3.5 px-4">Amount</th>
+              <th className="py-3.5 px-4">Stage</th>
+              <th className="py-3.5 px-4">Status</th>
+              <th className="py-3.5 px-4 text-right">Action</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y" style={{ borderColor: 'var(--zg-line)' }}>
+            {data?.items.map((o) => (
+              <tr key={o.id} className="zg-row-hover" style={{ borderColor: 'var(--zg-line)' }}>
                   <td className="py-3.5 px-4 font-extrabold">{o.id}</td>
                   <td className="py-3.5 px-4 font-semibold">{o.customerName}</td>
                   <td className="py-3.5 px-4">
@@ -220,9 +214,8 @@ export function OrdersPage() {
                   </td>
                 </tr>
               )}
-            </tbody>
-          </table>
-        )}
+          </tbody>
+        </table>
       </div>
 
       {/* Create Manual Order Modal */}

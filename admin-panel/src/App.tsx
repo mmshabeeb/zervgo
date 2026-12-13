@@ -4,6 +4,7 @@ import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { AuthProvider, useAuth } from './auth/AuthProvider';
 import type { AdminModule } from './auth/permissions';
 import { AppShell } from './components/AppShell';
+import { ToastProvider } from './components/ToastProvider';
 import { ThemeProvider } from './theme/ThemeProvider';
 import { AccountingPage } from './features/accounting/AccountingPage';
 import { LoginPage } from './features/auth/LoginPage';
@@ -79,13 +80,15 @@ export function AppRoutes() {
 export default function App() {
   return (
     <ThemeProvider>
-      <AuthProvider>
-        <QueryClientProvider client={queryClient}>
-          <BrowserRouter>
-            <AppRoutes />
-          </BrowserRouter>
-        </QueryClientProvider>
-      </AuthProvider>
+      <ToastProvider>
+        <AuthProvider>
+          <QueryClientProvider client={queryClient}>
+            <BrowserRouter>
+              <AppRoutes />
+            </BrowserRouter>
+          </QueryClientProvider>
+        </AuthProvider>
+      </ToastProvider>
     </ThemeProvider>
   );
 }

@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { ArrowRight, Briefcase, CheckCircle2, Clock, ShieldCheck, UserCheck, Users } from 'lucide-react';
 import { adminApi } from '../../api/adminApi';
 import { useAuth } from '../../auth/AuthProvider';
+import { DashboardSkeleton } from '../../components/Skeleton';
 import { orderBucketLabel, orderTone, StatusBadge } from '../../components/StatusBadge';
 import { formatInr, getInitials } from '../../utils/format';
 
@@ -18,7 +19,7 @@ export function DashboardPage() {
   });
 
   if (isLoading || !data) {
-    return <div className="p-8 text-[14px]" style={{ color: 'var(--zg-text-secondary)' }}>Loading dashboard...</div>;
+    return <DashboardSkeleton />;
   }
 
   return (

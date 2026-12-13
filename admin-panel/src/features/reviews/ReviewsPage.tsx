@@ -1,30 +1,34 @@
 import { useState } from 'react';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { adminApi } from '../../api/adminApi';
 import { useAuth } from '../../auth/AuthProvider';
+import { FilterChips } from '../../components/FilterChips';
 import { Modal } from '../../components/Modal';
+import { TablePageSkeleton } from '../../components/Skeleton';
 import { StatusBadge } from '../../components/StatusBadge';
+import { useToast } from '../../components/ToastProvider';
 import { getInitials } from '../../utils/format';
 
 export function ReviewsPage() {
   const { user } = useAuth();
   const qc = useQueryClient();
+  const toast = useToast();
   const [filter, setFilter] = useState('all');
   const [warnTarget, setWarnTarget] = useState<{ workerId: string; workerName: string } | null>(null);
   const [warnNote, setWarnNote] = useState('');
-  const [notice, setNotice] = useState('');
 
-  const { data: reviews = [] } = useQuery({
+  const { data: reviews = [], isLoading, isFetching } = useQuery({
     queryKey: ['admin-reviews', user?.role, filter],
     queryFn: () => adminApi.getReviews(user!.role, filter),
     enabled: Boolean(user),
+    placeholderData: keepPreviousData,
   });
 
   const toggleHideMut = useMutation({
     mutationFn: (id: string) => adminApi.toggleReviewVisibility(user!.role, user!.name, id),
     onSuccess: (rev) => {
       qc.invalidateQueries({ queryKey: ['admin-reviews'] });
-      setNotice(`Review ${rev.id} is now ${rev.status}. Bayesian rating recomputed.`);
+      toast.info(`Review ${rev.id} is now ${rev.status}. Bayesian rating recomputed.`);
     },
   });
 
@@ -34,7 +38,7 @@ export function ReviewsPage() {
     onSuccess: (w) => {
       setWarnTarget(null);
       setWarnNote('');
-      setNotice(`Policy warning sent to ${w.name}.`);
+      toast.success(`Policy warning sent to ${w.name}.`);
     },
   });
 
@@ -57,6 +61,10 @@ export function ReviewsPage() {
     return status.charAt(0).toUpperCase() + status.slice(1);
   };
 
+  if (isLoading && reviews.length === 0) {
+    return <TablePageSkeleton rows={5} />;
+  }
+
   return (
     <div className="space-y-5">
       <div>
@@ -66,35 +74,9 @@ export function ReviewsPage() {
         </p>
       </div>
 
-      {notice && (
-        <div className="zg-card px-4 py-3 text-[13px] font-semibold flex items-center justify-between" style={{ borderColor: 'var(--zg-info)', color: 'var(--zg-info)' }}>
-          <span>{notice}</span>
-          <button type="button" onClick={() => setNotice('')} className="underline text-[12px]">Dismiss</button>
-        </div>
-      )}
+      <FilterChips options={chips} value={filter} onChange={setFilter} ariaLabel="Review status filter" />
 
-      <div className="flex flex-wrap gap-2">
-        {chips.map((c) => {
-          const active = filter === c.key;
-          return (
-            <button
-              key={c.key}
-              type="button"
-              onClick={() => setFilter(c.key)}
-              className="zg-chip px-3.5 py-2 text-[12.5px] font-bold border"
-              style={{
-                backgroundColor: active ? 'var(--zg-red)' : 'var(--zg-surface)',
-                borderColor: active ? 'var(--zg-red)' : 'var(--zg-line)',
-                color: active ? '#FFFFFF' : 'var(--zg-text-secondary)',
-              }}
-            >
-              {c.label}
-            </button>
-          );
-        })}
-      </div>
-
-      <div className="zg-card overflow-x-auto">
+      <div className={`zg-card overflow-x-auto transition-opacity duration-150 ${isFetching ? 'opacity-70' : 'opacity-100'}`}>
         <table className="w-full text-left border-collapse min-w-[820px]">
           <thead>
             <tr className="border-b text-[11px] font-bold uppercase tracking-wider" style={{ borderColor: 'var(--zg-line)', color: 'var(--zg-text-muted)' }}>
@@ -108,7 +90,7 @@ export function ReviewsPage() {
           </thead>
           <tbody className="divide-y" style={{ borderColor: 'var(--zg-line)' }}>
             {reviews.map((r) => (
-              <tr key={r.id} style={{ borderColor: 'var(--zg-line)' }}>
+              <tr key={r.id} className="zg-row-hover" style={{ borderColor: 'var(--zg-line)' }}>
                 <td className="py-3.5 px-4">
                   <div className="flex items-center gap-3">
                     <span className="w-9 h-9 rounded-full flex items-center justify-center text-white text-[12px] font-extrabold shrink-0" style={{ backgroundColor: '#0E2E66' }}>

@@ -22,6 +22,8 @@
   --zg-info-bg: rgba(37, 99, 235, 0.12);
   --zg-sidebar-bg: #FFFFFF;
   --zg-sidebar-active: rgba(14, 46, 102, 0.08);
+  --zg-shimmer-base: #E8EDF5;
+  --zg-shimmer-highlight: #F5F8FC;
 }
 
 html.dark {
@@ -46,10 +48,16 @@ html.dark {
   --zg-info-bg: rgba(96, 165, 250, 0.16);
   --zg-sidebar-bg: #0D162B;
   --zg-sidebar-active: rgba(255, 255, 255, 0.08);
+  --zg-shimmer-base: #16233E;
+  --zg-shimmer-highlight: #1E2F52;
 }
 
 * {
   box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
 }
 
 body {
@@ -59,12 +67,21 @@ body {
   background-color: var(--zg-bg);
   color: var(--zg-text);
   -webkit-font-smoothing: antialiased;
+  transition: background-color 220ms ease, color 220ms ease;
 }
 
+/* Smooth theme & hover transitions on cards */
 .zg-card {
   background-color: var(--zg-surface);
   border: 1px solid var(--zg-line);
   border-radius: 18px;
+  transition: background-color 220ms ease, border-color 220ms ease, box-shadow 200ms ease, transform 180ms ease;
+}
+
+.zg-card-interactive:hover {
+  border-color: rgba(232, 33, 42, 0.35);
+  box-shadow: 0 8px 24px -12px rgba(7, 32, 72, 0.18);
+  transform: translateY(-1px);
 }
 
 .zg-input {
@@ -72,12 +89,13 @@ body {
   border: 1px solid var(--zg-line);
   border-radius: 12px;
   color: var(--zg-text);
-  transition: border-color 0.15s ease;
+  transition: border-color 160ms ease, background-color 200ms ease, box-shadow 160ms ease;
 }
 
 .zg-input:focus {
   outline: none;
   border-color: var(--zg-red);
+  box-shadow: 0 0 0 3px rgba(232, 33, 42, 0.12);
 }
 
 .zg-btn-primary {
@@ -86,11 +104,17 @@ body {
   font-weight: 700;
   border-radius: 12px;
   min-height: 44px;
-  transition: opacity 0.15s ease, transform 0.1s ease;
+  cursor: pointer;
+  transition: opacity 150ms ease, transform 120ms ease, box-shadow 150ms ease;
 }
 
 .zg-btn-primary:hover:not(:disabled) {
   opacity: 0.92;
+  box-shadow: 0 6px 16px -6px rgba(232, 33, 42, 0.55);
+}
+
+.zg-btn-primary:active:not(:disabled) {
+  transform: scale(0.985);
 }
 
 .zg-btn-primary:disabled {
@@ -105,10 +129,21 @@ body {
   font-weight: 600;
   border-radius: 12px;
   min-height: 44px;
+  cursor: pointer;
+  transition: background-color 150ms ease, border-color 150ms ease, transform 120ms ease;
 }
 
 .zg-btn-secondary:hover:not(:disabled) {
   background-color: var(--zg-surface-muted);
+}
+
+.zg-btn-secondary:active:not(:disabled) {
+  transform: scale(0.985);
+}
+
+.zg-btn-secondary:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
 }
 
 .zg-btn-destructive {
@@ -118,8 +153,122 @@ body {
   font-weight: 700;
   border-radius: 12px;
   min-height: 44px;
+  cursor: pointer;
+  transition: background-color 150ms ease, transform 120ms ease;
+}
+
+.zg-btn-destructive:hover:not(:disabled) {
+  background-color: var(--zg-danger-bg);
+}
+
+.zg-btn-destructive:active:not(:disabled) {
+  transform: scale(0.985);
+}
+
+.zg-btn-destructive:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
 }
 
 .zg-chip {
   border-radius: 30px;
+  cursor: pointer;
+  transition: background-color 180ms ease, border-color 180ms ease, color 180ms ease, transform 120ms ease;
+}
+
+.zg-chip:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+/* Smooth Shimmer Skeleton */
+@keyframes zg-shimmer {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}
+
+.zg-skeleton {
+  background: linear-gradient(
+    90deg,
+    var(--zg-shimmer-base) 25%,
+    var(--zg-shimmer-highlight) 50%,
+    var(--zg-shimmer-base) 75%
+  );
+  background-size: 200% 100%;
+  animation: zg-shimmer 1.35s ease-in-out infinite;
+  border-radius: 10px;
+}
+
+/* Page & Panel Transitions */
+@keyframes zg-page-enter {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes zg-pop-in {
+  from {
+    opacity: 0;
+    transform: scale(0.97) translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+@keyframes zg-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.zg-page-enter {
+  animation: zg-page-enter 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.zg-pop-in {
+  animation: zg-pop-in 180ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.zg-fade-in {
+  animation: zg-fade-in 160ms ease-out both;
+}
+
+/* Table row hover smoothness */
+.zg-row-hover {
+  transition: background-color 140ms ease;
+}
+
+.zg-row-hover:hover {
+  background-color: rgba(14, 46, 102, 0.035);
+}
+
+html.dark .zg-row-hover:hover {
+  background-color: rgba(255, 255, 255, 0.035);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .zg-page-enter,
+  .zg-pop-in,
+  .zg-fade-in,
+  .zg-skeleton {
+    animation: none !important;
+  }
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+  }
 }

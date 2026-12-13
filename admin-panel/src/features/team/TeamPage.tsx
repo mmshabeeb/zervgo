@@ -5,13 +5,16 @@ import { adminApi } from '../../api/adminApi';
 import { useAuth } from '../../auth/AuthProvider';
 import { PERMISSION_MATRIX_ROWS, roleLabel } from '../../auth/permissions';
 import { Modal } from '../../components/Modal';
+import { TablePageSkeleton } from '../../components/Skeleton';
 import { StatusBadge } from '../../components/StatusBadge';
+import { useToast } from '../../components/ToastProvider';
 import type { AdminRole, TeamMember } from '../../types/admin';
 import { getInitials } from '../../utils/format';
 
 export function TeamPage() {
   const { user } = useAuth();
   const qc = useQueryClient();
+  const toast = useToast();
 
   const [inviteOpen, setInviteOpen] = useState(false);
   const [editTarget, setEditTarget] = useState<TeamMember | null>(null);
@@ -19,7 +22,7 @@ export function TeamPage() {
   const [inviteForm, setInviteForm] = useState({ name: '', email: '', phone: '+91 ', role: 'support' as AdminRole });
   const [error, setError] = useState('');
 
-  const { data: team = [] } = useQuery({
+  const { data: team = [], isLoading } = useQuery({
     queryKey: ['admin-team', user?.role],
     queryFn: () => adminApi.getTeam(user!.role),
     enabled: Boolean(user),
@@ -33,26 +36,32 @@ export function TeamPage() {
 
   const inviteMut = useMutation({
     mutationFn: () => adminApi.inviteTeamMember(user!.role, user!.name, inviteForm),
-    onSuccess: () => {
+    onSuccess: (member) => {
       qc.invalidateQueries({ queryKey: ['admin-team'] });
       qc.invalidateQueries({ queryKey: ['admin-audit'] });
       setInviteOpen(false);
       setInviteForm({ name: '', email: '', phone: '+91 ', role: 'support' });
       setError('');
+      toast.success(`Invitation sent to ${member.email}.`);
     },
     onError: (err: Error) => setError(err.message),
   });
 
   const roleMut = useMutation({
     mutationFn: () => adminApi.updateMemberRole(user!.role, user!.name, editTarget!.id, editRole),
-    onSuccess: () => {
+    onSuccess: (member) => {
       qc.invalidateQueries({ queryKey: ['admin-team'] });
       qc.invalidateQueries({ queryKey: ['admin-audit'] });
       setEditTarget(null);
       setError('');
+      toast.success(`Updated ${member.name}'s role to ${roleLabel(member.role)}.`);
     },
     onError: (err: Error) => setError(err.message),
   });
+
+  if (isLoading && team.length === 0) {
+    return <TablePageSkeleton rows={4} />;
+  }
 
   const handleInvite = (e: React.FormEvent) => {
     e.preventDefault();

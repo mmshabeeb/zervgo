@@ -2,11 +2,14 @@ import React, { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { adminApi } from '../../api/adminApi';
 import { useAuth } from '../../auth/AuthProvider';
+import { TablePageSkeleton } from '../../components/Skeleton';
+import { useToast } from '../../components/ToastProvider';
 import { formatInr } from '../../utils/format';
 
 export function PromosPage() {
   const { user } = useAuth();
   const qc = useQueryClient();
+  const toast = useToast();
 
   const [code, setCode] = useState('');
   const [type, setType] = useState<'flat' | 'percent'>('flat');
@@ -17,7 +20,7 @@ export function PromosPage() {
   const [usageLimit, setUsageLimit] = useState('1000');
   const [error, setError] = useState('');
 
-  const { data: promos = [] } = useQuery({
+  const { data: promos = [], isLoading } = useQuery({
     queryKey: ['admin-promos', user?.role],
     queryFn: () => adminApi.getPromos(user!.role),
     enabled: Boolean(user),
@@ -25,7 +28,10 @@ export function PromosPage() {
 
   const toggleMut = useMutation({
     mutationFn: (c: string) => adminApi.togglePromo(user!.role, user!.name, c),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['admin-promos'] }),
+    onSuccess: (p) => {
+      qc.invalidateQueries({ queryKey: ['admin-promos'] });
+      toast.info(`Promo ${p.code} ${p.isActive ? 'enabled' : 'disabled'}.`);
+    },
   });
 
   const createMut = useMutation({
@@ -40,13 +46,18 @@ export function PromosPage() {
         validUntil,
         usageLimit: Number(usageLimit),
       }),
-    onSuccess: () => {
+    onSuccess: (created) => {
       qc.invalidateQueries({ queryKey: ['admin-promos'] });
       setCode('');
       setError('');
+      toast.success(`Promo code ${created.code} created.`);
     },
     onError: (err: Error) => setError(err.message),
   });
+
+  if (isLoading && promos.length === 0) {
+    return <TablePageSkeleton rows={4} />;
+  }
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();

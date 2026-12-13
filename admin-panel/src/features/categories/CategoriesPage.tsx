@@ -3,6 +3,8 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ArrowUpDown, Briefcase, Plus } from 'lucide-react';
 import { adminApi } from '../../api/adminApi';
 import { useAuth } from '../../auth/AuthProvider';
+import { TablePageSkeleton } from '../../components/Skeleton';
+import { useToast } from '../../components/ToastProvider';
 import type { JobCategory } from '../../types/admin';
 import { formatInr } from '../../utils/format';
 
@@ -12,15 +14,15 @@ const ALL_DOCS = ['aadhaar', 'skill_certificate', 'driving_license'];
 export function CategoriesPage() {
   const { user } = useAuth();
   const qc = useQueryClient();
+  const toast = useToast();
 
-  const { data: categories = [] } = useQuery({
+  const { data: categories = [], isLoading } = useQuery({
     queryKey: ['admin-categories', user?.role],
     queryFn: () => adminApi.getCategories(user!.role),
     enabled: Boolean(user),
   });
 
   const [editing, setEditing] = useState<JobCategory | null>(null);
-  const [message, setMessage] = useState('');
 
   useEffect(() => {
     if (!editing && categories.length > 0) {
@@ -30,7 +32,10 @@ export function CategoriesPage() {
 
   const toggleMut = useMutation({
     mutationFn: (id: string) => adminApi.toggleCategoryActive(user!.role, user!.name, id),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['admin-categories'] }),
+    onSuccess: (cat) => {
+      qc.invalidateQueries({ queryKey: ['admin-categories'] });
+      toast.info(`${cat.name} ${cat.isActive ? 'activated' : 'deactivated'}.`);
+    },
   });
 
   const saveMut = useMutation({
@@ -38,9 +43,9 @@ export function CategoriesPage() {
     onSuccess: (saved) => {
       qc.invalidateQueries({ queryKey: ['admin-categories'] });
       setEditing(saved);
-      setMessage(`Saved "${saved.name}" category rules.`);
+      toast.success(`Saved "${saved.name}" category rules.`);
     },
-    onError: (err: Error) => setMessage(err.message),
+    onError: (err: Error) => toast.error(err.message),
   });
 
   const handleAddNew = () => {
@@ -80,6 +85,10 @@ export function CategoriesPage() {
     if (editing) saveMut.mutate(editing);
   };
 
+  if (isLoading && categories.length === 0) {
+    return <TablePageSkeleton rows={8} />;
+  }
+
   return (
     <div className="space-y-5">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -92,7 +101,7 @@ export function CategoriesPage() {
         <div className="flex items-center gap-2.5">
           <button
             type="button"
-            onClick={() => setMessage('Category order synced with Works tab grid.')}
+            onClick={() => toast.info('Category order synced with Works tab grid.')}
             className="zg-btn-secondary px-4 py-2 text-[13px] inline-flex items-center gap-2"
           >
             <ArrowUpDown className="w-4 h-4" /> Reorder
@@ -102,13 +111,6 @@ export function CategoriesPage() {
           </button>
         </div>
       </div>
-
-      {message && (
-        <div className="zg-card px-4 py-3 text-[13px] font-semibold flex items-center justify-between" style={{ borderColor: 'var(--zg-success)', color: 'var(--zg-success)' }}>
-          <span>{message}</span>
-          <button type="button" onClick={() => setMessage('')} className="underline text-[12px]">Dismiss</button>
-        </div>
-      )}
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
         {/* Table */}
@@ -125,7 +127,7 @@ export function CategoriesPage() {
             </thead>
             <tbody className="divide-y" style={{ borderColor: 'var(--zg-line)' }}>
               {categories.map((cat) => (
-                <tr key={cat.id} className="hover:bg-black/[0.02] dark:hover:bg-white/[0.02]" style={{ borderColor: 'var(--zg-line)' }}>
+                <tr key={cat.id} className="zg-row-hover" style={{ borderColor: 'var(--zg-line)' }}>
                   <td className="py-3 px-4 font-bold">
                     <div className="flex items-center gap-2.5">
                       <span className="w-7 h-7 rounded-lg flex items-center justify-center" style={{ backgroundColor: 'var(--zg-danger-bg)', color: 'var(--zg-red)' }}>

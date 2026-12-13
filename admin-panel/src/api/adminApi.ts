@@ -32,6 +32,15 @@ export function resetMockStore() {
   store = createInitialMockStore();
 }
 
+/**
+ * Brief simulated network delay in browser sessions so skeleton loading
+ * states render visibly without slowing down automated test runs.
+ */
+async function simulateLatency(ms = 160): Promise<void> {
+  if (import.meta.env.MODE === 'test') return;
+  await new Promise((resolve) => setTimeout(resolve, ms));
+}
+
 function assertRole(role: AdminRole, module: Parameters<typeof hasPermission>[1]) {
   if (!hasPermission(role, module)) {
     throw new ApiError(403, 'FORBIDDEN', `Role "${role}" is not permitted to access ${module}`);
@@ -56,6 +65,7 @@ export const adminApi = {
   // Dashboard
   async getDashboard(role: AdminRole) {
     assertRole(role, 'dashboard');
+    await simulateLatency(180);
     const approvedCount = store.workers.filter((w) => w.verificationStatus === 'approved').length;
     const pendingCount = store.workers.filter((w) => w.verificationStatus === 'in_review' || w.verificationStatus === 'submitted').length;
     const activeCustomers = store.customers.filter((c) => c.status === 'active').length;
@@ -94,6 +104,7 @@ export const adminApi = {
   // Orders
   async getOrders(role: AdminRole, filters?: { bucket?: string; category?: string; city?: string; q?: string }) {
     assertRole(role, 'orders');
+    await simulateLatency(150);
     let list = [...store.orders];
     if (filters?.bucket && filters.bucket !== 'all') {
       list = list.filter((o) => o.uiBucket === filters.bucket);
@@ -128,6 +139,7 @@ export const adminApi = {
 
   async getOrderById(role: AdminRole, id: string): Promise<AdminOrder> {
     assertRole(role, 'orders');
+    await simulateLatency(140);
     const found = store.orders.find((o) => o.id === id);
     if (!found) throw new ApiError(404, 'NOT_FOUND', `Order ${id} not found`);
     return { ...found, events: [...found.events] };
@@ -241,6 +253,7 @@ export const adminApi = {
   // Workers & KYC
   async getWorkers(role: AdminRole, filters?: { bucket?: string; category?: string; city?: string; q?: string }) {
     assertRole(role, 'workers');
+    await simulateLatency(150);
     let list = [...store.workers];
     if (filters?.bucket && filters.bucket !== 'all') {
       if (filters.bucket === 'pending') list = list.filter((w) => w.verificationStatus === 'in_review' || w.verificationStatus === 'submitted');
@@ -278,6 +291,7 @@ export const adminApi = {
 
   async getWorkerById(role: AdminRole, id: string): Promise<{ worker: AdminWorker; lockedByOther: string | null }> {
     assertRole(role, 'workers');
+    await simulateLatency(140);
     const worker = store.workers.find((w) => w.id === id);
     if (!worker) throw new ApiError(404, 'NOT_FOUND', `Worker ${id} not found`);
     return {
@@ -358,6 +372,7 @@ export const adminApi = {
   // Customers
   async getCustomers(role: AdminRole, q?: string): Promise<AdminCustomer[]> {
     assertRole(role, 'customers');
+    await simulateLatency(150);
     if (!q) return [...store.customers];
     const query = q.toLowerCase();
     return store.customers.filter(
@@ -385,6 +400,7 @@ export const adminApi = {
   // Categories
   async getCategories(role: AdminRole): Promise<JobCategory[]> {
     assertRole(role, 'catalogue');
+    await simulateLatency(140);
     return [...store.categories].sort((a, b) => a.sortOrder - b.sortOrder);
   },
 
@@ -420,6 +436,7 @@ export const adminApi = {
   // Locations
   async getLocations(role: AdminRole) {
     assertRole(role, 'catalogue');
+    await simulateLatency(150);
     return { cities: [...store.cities], rules: { ...store.serviceRules } };
   },
 
@@ -461,6 +478,7 @@ export const adminApi = {
   // Promos
   async getPromos(role: AdminRole): Promise<PromoCodeItem[]> {
     assertRole(role, 'catalogue');
+    await simulateLatency(140);
     return [...store.promos];
   },
 
@@ -492,6 +510,7 @@ export const adminApi = {
   // Accounting
   async getAccounting(role: AdminRole) {
     assertRole(role, 'accounting');
+    await simulateLatency(160);
     return {
       summary: {
         grossBookingsPaise: 98420000,
@@ -530,6 +549,7 @@ export const adminApi = {
   // Reviews
   async getReviews(role: AdminRole, filter?: string): Promise<ReviewItem[]> {
     assertRole(role, 'trust');
+    await simulateLatency(140);
     if (!filter || filter === 'all') return [...store.reviews];
     if (filter === 'flagged') return store.reviews.filter((r) => r.status === 'flagged');
     if (filter === 'reported') return store.reviews.filter((r) => r.status === 'reported_by_worker');
@@ -559,6 +579,7 @@ export const adminApi = {
   // Support
   async getTickets(role: AdminRole): Promise<SupportTicket[]> {
     assertRole(role, 'trust');
+    await simulateLatency(150);
     return store.tickets.map((t) => ({ ...t, messages: [...t.messages] }));
   },
 
@@ -588,6 +609,7 @@ export const adminApi = {
   // Team & Audit
   async getTeam(role: AdminRole): Promise<TeamMember[]> {
     assertRole(role, 'team');
+    await simulateLatency(140);
     return [...store.team];
   },
 

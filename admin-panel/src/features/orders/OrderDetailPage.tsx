@@ -5,13 +5,16 @@ import { Check, MessageSquare, Phone, ShieldAlert } from 'lucide-react';
 import { adminApi } from '../../api/adminApi';
 import { useAuth } from '../../auth/AuthProvider';
 import { Modal } from '../../components/Modal';
+import { DetailPageSkeleton } from '../../components/Skeleton';
 import { orderBucketLabel, orderTone, StatusBadge } from '../../components/StatusBadge';
+import { useToast } from '../../components/ToastProvider';
 import { formatInr, getInitials } from '../../utils/format';
 
 export function OrderDetailPage() {
   const { id = '' } = useParams();
   const { user, can } = useAuth();
   const qc = useQueryClient();
+  const toast = useToast();
 
   const [reassignOpen, setReassignOpen] = useState(false);
   const [refundOpen, setRefundOpen] = useState(false);
@@ -19,7 +22,6 @@ export function OrderDetailPage() {
   const [selectedWorkerId, setSelectedWorkerId] = useState('');
   const [refundRupees, setRefundRupees] = useState('947');
   const [reason, setReason] = useState('');
-  const [feedback, setFeedback] = useState('');
 
   const { data: order, isLoading } = useQuery({
     queryKey: ['admin-order', id, user?.role],
@@ -39,7 +41,7 @@ export function OrderDetailPage() {
       qc.invalidateQueries({ queryKey: ['admin-order', id] });
       qc.invalidateQueries({ queryKey: ['admin-orders'] });
       setReassignOpen(false);
-      setFeedback('Worker reassigned; both partners and customer notified.');
+      toast.success('Worker reassigned; both partners and customer notified.');
     },
   });
 
@@ -49,7 +51,7 @@ export function OrderDetailPage() {
       qc.invalidateQueries({ queryKey: ['admin-order', id] });
       setRefundOpen(false);
       setReason('');
-      setFeedback('Refund issued via gateway and logged in audit trail.');
+      toast.success('Refund issued via gateway and logged in audit trail.');
     },
   });
 
@@ -60,12 +62,12 @@ export function OrderDetailPage() {
       qc.invalidateQueries({ queryKey: ['admin-orders'] });
       setCancelOpen(false);
       setReason('');
-      setFeedback('Order cancelled and cancellation policy applied.');
+      toast.info('Order cancelled and cancellation policy applied.');
     },
   });
 
   if (isLoading || !order) {
-    return <div className="p-8 text-[14px]" style={{ color: 'var(--zg-text-secondary)' }}>Loading order {id}...</div>;
+    return <DetailPageSkeleton />;
   }
 
   const isCompletedOrCancelled = order.uiBucket === 'completed' || order.uiBucket === 'cancelled';
@@ -125,13 +127,6 @@ export function OrderDetailPage() {
           </div>
         </div>
       </div>
-
-      {feedback && (
-        <div className="zg-card px-4 py-3 text-[13px] font-semibold flex items-center justify-between" style={{ borderColor: 'var(--zg-success)', color: 'var(--zg-success)' }}>
-          <span>{feedback}</span>
-          <button type="button" onClick={() => setFeedback('')} className="underline text-[12px]">Dismiss</button>
-        </div>
-      )}
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
         {/* Left: 6-stage timeline + Notes/Address */}
@@ -203,7 +198,7 @@ export function OrderDetailPage() {
               <div className="flex items-center gap-2">
                 <button
                   type="button"
-                  onClick={() => setFeedback(`Initiated masked call to ${order.customerName}.`)}
+                  onClick={() => toast.info(`Initiated masked call to ${order.customerName}.`)}
                   className="zg-btn-secondary px-3 py-1.5 text-[12px] inline-flex items-center gap-1"
                   style={{ minHeight: 32 }}
                 >
@@ -211,7 +206,7 @@ export function OrderDetailPage() {
                 </button>
                 <button
                   type="button"
-                  onClick={() => setFeedback(`Opened masked support chat with ${order.customerName}.`)}
+                  onClick={() => toast.info(`Opened masked support chat with ${order.customerName}.`)}
                   className="zg-btn-secondary px-3 py-1.5 text-[12px] inline-flex items-center gap-1"
                   style={{ minHeight: 32 }}
                 >
@@ -241,7 +236,7 @@ export function OrderDetailPage() {
                 <div className="flex items-center gap-2">
                   <button
                     type="button"
-                    onClick={() => setFeedback(`Initiated masked call to ${order.workerName}.`)}
+                    onClick={() => toast.info(`Initiated masked call to ${order.workerName}.`)}
                     className="zg-btn-secondary px-3 py-1.5 text-[12px] inline-flex items-center gap-1"
                     style={{ minHeight: 32 }}
                   >
@@ -249,7 +244,7 @@ export function OrderDetailPage() {
                   </button>
                   <button
                     type="button"
-                    onClick={() => setFeedback(`Opened chat with ${order.workerName}.`)}
+                    onClick={() => toast.info(`Opened chat with ${order.workerName}.`)}
                     className="zg-btn-secondary px-3 py-1.5 text-[12px] inline-flex items-center gap-1"
                     style={{ minHeight: 32 }}
                   >

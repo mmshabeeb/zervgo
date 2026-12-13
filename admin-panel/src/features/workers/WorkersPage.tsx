@@ -1,16 +1,20 @@
 import React, { useState } from 'react';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useSearchParams } from 'react-router-dom';
 import { Download, Sparkles, UserPlus } from 'lucide-react';
 import { adminApi } from '../../api/adminApi';
 import { useAuth } from '../../auth/AuthProvider';
+import { FilterChips } from '../../components/FilterChips';
 import { Modal } from '../../components/Modal';
+import { TablePageSkeleton } from '../../components/Skeleton';
 import { kycTone, StatusBadge } from '../../components/StatusBadge';
+import { useToast } from '../../components/ToastProvider';
 import { exportRowsToCsv, getInitials } from '../../utils/format';
 
 export function WorkersPage() {
   const { user, can } = useAuth();
   const qc = useQueryClient();
+  const toast = useToast();
   const [searchParams, setSearchParams] = useSearchParams();
 
   const bucket = searchParams.get('status') ?? 'all';
@@ -22,30 +26,31 @@ export function WorkersPage() {
   const [invitePhone, setInvitePhone] = useState('+91 ');
   const [suspendTarget, setSuspendTarget] = useState<{ id: string; name: string } | null>(null);
   const [suspendReason, setSuspendReason] = useState('');
-  const [banner, setBanner] = useState('');
 
-  const { data, isLoading } = useQuery({
+  const { data, isLoading, isFetching } = useQuery({
     queryKey: ['admin-workers', user?.role, bucket, category, city, q],
     queryFn: () => adminApi.getWorkers(user!.role, { bucket, category, city, q }),
     enabled: Boolean(user),
+    placeholderData: keepPreviousData,
   });
 
   const suspendMut = useMutation({
     mutationFn: ({ id, reason }: { id: string; reason?: string }) =>
       adminApi.toggleWorkerSuspend(user!.role, user!.name, id, reason),
-    onSuccess: () => {
+    onSuccess: (w) => {
       qc.invalidateQueries({ queryKey: ['admin-workers'] });
       qc.invalidateQueries({ queryKey: ['admin-dashboard'] });
       setSuspendTarget(null);
       setSuspendReason('');
-      setBanner('Worker status updated and audited.');
+      toast.success(`${w.name} status updated to ${w.kycBadgeLabel}.`);
     },
   });
 
   const featureMut = useMutation({
     mutationFn: (id: string) => adminApi.toggleWorkerFeatured(user!.role, user!.name, id),
-    onSuccess: () => {
+    onSuccess: (w) => {
       qc.invalidateQueries({ queryKey: ['admin-workers'] });
+      toast.info(`${w.name} ${w.isFeatured ? 'marked as Featured' : 'removed from Featured'}.`);
     },
   });
 
@@ -72,22 +77,27 @@ export function WorkersPage() {
         w.kycBadgeLabel,
       ])
     );
+    toast.info(`Exported ${data.items.length} workers to CSV.`);
   };
 
   const handleInvite = (e: React.FormEvent) => {
     e.preventDefault();
     setInviteOpen(false);
-    setBanner(`Onboarding SMS link sent to ${invitePhone}.`);
+    toast.success(`Onboarding SMS link sent to ${invitePhone}.`);
     setInvitePhone('+91 ');
   };
 
   const chips = [
-    { key: 'all', label: `All ${data?.counts.all ?? 0}` },
-    { key: 'pending', label: `Pending verification ${data?.counts.pending ?? 0}` },
-    { key: 'approved', label: `Approved ${data?.counts.approved ?? 0}` },
-    { key: 'incomplete', label: `Incomplete ${data?.counts.incomplete ?? 0}` },
-    { key: 'suspended', label: `Suspended ${data?.counts.suspended ?? 0}` },
+    { key: 'all', label: 'All', count: data?.counts.all ?? 0 },
+    { key: 'pending', label: 'Pending verification', count: data?.counts.pending ?? 0 },
+    { key: 'approved', label: 'Approved', count: data?.counts.approved ?? 0 },
+    { key: 'incomplete', label: 'Incomplete', count: data?.counts.incomplete ?? 0 },
+    { key: 'suspended', label: 'Suspended', count: data?.counts.suspended ?? 0 },
   ];
+
+  if (isLoading && !data) {
+    return <TablePageSkeleton rows={7} />;
+  }
 
   return (
     <div className="space-y-5">
@@ -112,35 +122,14 @@ export function WorkersPage() {
         </div>
       </div>
 
-      {banner && (
-        <div className="zg-card px-4 py-3 text-[13px] font-semibold flex items-center justify-between" style={{ borderColor: 'var(--zg-success)', color: 'var(--zg-success)' }}>
-          <span>{banner}</span>
-          <button type="button" onClick={() => setBanner('')} className="underline text-[12px]">Dismiss</button>
-        </div>
-      )}
-
       {/* Chips & Filters */}
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-2">
-          {chips.map((c) => {
-            const active = bucket === c.key;
-            return (
-              <button
-                key={c.key}
-                type="button"
-                onClick={() => updateParam('status', c.key)}
-                className="zg-chip px-3.5 py-2 text-[12.5px] font-bold border transition-colors"
-                style={{
-                  backgroundColor: active ? 'var(--zg-red)' : 'var(--zg-surface)',
-                  borderColor: active ? 'var(--zg-red)' : 'var(--zg-line)',
-                  color: active ? '#FFFFFF' : 'var(--zg-text-secondary)',
-                }}
-              >
-                {c.label}
-              </button>
-            );
-          })}
-        </div>
+        <FilterChips
+          options={chips}
+          value={bucket}
+          onChange={(nextKey) => updateParam('status', nextKey)}
+          ariaLabel="Worker status filter"
+        />
 
         <div className="flex items-center gap-2.5">
           <select
@@ -175,26 +164,23 @@ export function WorkersPage() {
       </div>
 
       {/* Table */}
-      <div className="zg-card overflow-x-auto">
-        {isLoading ? (
-          <div className="p-8 text-[13.5px]" style={{ color: 'var(--zg-text-secondary)' }}>Loading workers...</div>
-        ) : (
-          <table className="w-full text-left border-collapse min-w-[900px]">
-            <thead>
-              <tr className="border-b text-[11px] font-bold uppercase tracking-wider" style={{ borderColor: 'var(--zg-line)', color: 'var(--zg-text-muted)' }}>
-                <th className="py-3.5 px-4">Worker</th>
-                <th className="py-3.5 px-4">Categories</th>
-                <th className="py-3.5 px-4">City</th>
-                <th className="py-3.5 px-4">Rating</th>
-                <th className="py-3.5 px-4">Jobs</th>
-                <th className="py-3.5 px-4">Profile</th>
-                <th className="py-3.5 px-4">KYC Status</th>
-                <th className="py-3.5 px-4 text-right">Actions</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y" style={{ borderColor: 'var(--zg-line)' }}>
-              {data?.items.map((w) => (
-                <tr key={w.id} className="hover:bg-black/[0.02] dark:hover:bg-white/[0.02]" style={{ borderColor: 'var(--zg-line)' }}>
+      <div className={`zg-card overflow-x-auto transition-opacity duration-150 ${isFetching ? 'opacity-70' : 'opacity-100'}`}>
+        <table className="w-full text-left border-collapse min-w-[900px]">
+          <thead>
+            <tr className="border-b text-[11px] font-bold uppercase tracking-wider" style={{ borderColor: 'var(--zg-line)', color: 'var(--zg-text-muted)' }}>
+              <th className="py-3.5 px-4">Worker</th>
+              <th className="py-3.5 px-4">Categories</th>
+              <th className="py-3.5 px-4">City</th>
+              <th className="py-3.5 px-4">Rating</th>
+              <th className="py-3.5 px-4">Jobs</th>
+              <th className="py-3.5 px-4">Profile</th>
+              <th className="py-3.5 px-4">KYC Status</th>
+              <th className="py-3.5 px-4 text-right">Actions</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y" style={{ borderColor: 'var(--zg-line)' }}>
+            {data?.items.map((w) => (
+              <tr key={w.id} className="zg-row-hover" style={{ borderColor: 'var(--zg-line)' }}>
                   <td className="py-3.5 px-4">
                     <div className="flex items-center gap-3">
                       <span className="w-9 h-9 rounded-full flex items-center justify-center text-white text-[12px] font-extrabold shrink-0" style={{ backgroundColor: '#0E2E66' }}>
@@ -290,9 +276,8 @@ export function WorkersPage() {
                   </td>
                 </tr>
               ))}
-            </tbody>
-          </table>
-        )}
+          </tbody>
+        </table>
       </div>
 
       {/* Invite Worker Modal */}

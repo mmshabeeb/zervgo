@@ -1,18 +1,19 @@
-import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Bar, BarChart, Cell, ResponsiveContainer, Tooltip, XAxis } from 'recharts';
 import { Download, Play } from 'lucide-react';
 import { adminApi } from '../../api/adminApi';
 import { useAuth } from '../../auth/AuthProvider';
+import { TablePageSkeleton } from '../../components/Skeleton';
 import { StatusBadge } from '../../components/StatusBadge';
+import { useToast } from '../../components/ToastProvider';
 import { exportRowsToCsv, formatInr } from '../../utils/format';
 
 export function AccountingPage() {
   const { user } = useAuth();
   const qc = useQueryClient();
-  const [notice, setNotice] = useState('');
+  const toast = useToast();
 
-  const { data } = useQuery({
+  const { data, isLoading } = useQuery({
     queryKey: ['admin-accounting', user?.role],
     queryFn: () => adminApi.getAccounting(user!.role),
     enabled: Boolean(user),
@@ -22,12 +23,12 @@ export function AccountingPage() {
     mutationFn: (id: string) => adminApi.runWeeklyPayout(user!.role, user!.name, id),
     onSuccess: (batch) => {
       qc.invalidateQueries({ queryKey: ['admin-accounting'] });
-      setNotice(`Weekly payout batch (${batch.dateLabel}) processed and marked Paid.`);
+      toast.success(`Weekly payout batch (${batch.dateLabel}) processed and marked Paid.`);
     },
   });
 
-  if (!data) {
-    return <div className="p-8 text-[14px]">Loading accounting...</div>;
+  if (isLoading || !data) {
+    return <TablePageSkeleton rows={4} withSummary />;
   }
 
   const scheduledBatch = data.payouts.find((p) => p.status === 'scheduled');
@@ -38,6 +39,7 @@ export function AccountingPage() {
       ['Payout Date', 'Workers', 'Amount (INR)', 'Status'],
       data.payouts.map((p) => [p.dateLabel, p.workersCount, formatInr(p.amountPaise), p.status])
     );
+    toast.info('Accounting payout report exported to CSV.');
   };
 
   return (
@@ -63,13 +65,6 @@ export function AccountingPage() {
           </button>
         </div>
       </div>
-
-      {notice && (
-        <div className="zg-card px-4 py-3 text-[13px] font-semibold flex items-center justify-between" style={{ borderColor: 'var(--zg-success)', color: 'var(--zg-success)' }}>
-          <span>{notice}</span>
-          <button type="button" onClick={() => setNotice('')} className="underline text-[12px]">Dismiss</button>
-        </div>
-      )}
 
       {/* KPI Card */}
       <section className="zg-card p-5">

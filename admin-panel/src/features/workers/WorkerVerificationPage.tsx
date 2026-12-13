@@ -5,7 +5,9 @@ import { CheckCircle2, FileText, Lock, MessageSquare, ZoomIn } from 'lucide-reac
 import { adminApi } from '../../api/adminApi';
 import { useAuth } from '../../auth/AuthProvider';
 import { Modal } from '../../components/Modal';
+import { DetailPageSkeleton } from '../../components/Skeleton';
 import { kycTone, StatusBadge } from '../../components/StatusBadge';
+import { useToast } from '../../components/ToastProvider';
 import type { KycChecklist } from '../../types/admin';
 import { formatInr } from '../../utils/format';
 
@@ -21,6 +23,7 @@ export function WorkerVerificationPage() {
   const { id = '' } = useParams();
   const { user, can } = useAuth();
   const qc = useQueryClient();
+  const toast = useToast();
 
   const [checklist, setChecklist] = useState<KycChecklist>({
     aadhaarReadable: false,
@@ -31,7 +34,6 @@ export function WorkerVerificationPage() {
   });
   const [reason, setReason] = useState('');
   const [zoomSide, setZoomSide] = useState<'front' | 'back' | null>(null);
-  const [notice, setNotice] = useState('');
 
   const { data, isLoading } = useQuery({
     queryKey: ['admin-worker', id, user?.role],
@@ -52,21 +54,21 @@ export function WorkerVerificationPage() {
       qc.invalidateQueries({ queryKey: ['admin-worker', id] });
       qc.invalidateQueries({ queryKey: ['admin-workers'] });
       qc.invalidateQueries({ queryKey: ['admin-dashboard'] });
-      setNotice(
-        decision === 'approve'
-          ? 'Worker approved and set live with ID Verified & Background Checked badges.'
-          : decision === 'reupload'
-          ? 'Re-upload requested; KYC step reopened in Partner app.'
-          : 'Application rejected; worker may re-apply after 7 days.'
-      );
+      if (decision === 'approve') {
+        toast.success('Worker approved and set live with ID Verified & Background Checked badges.');
+      } else if (decision === 'reupload') {
+        toast.info('Re-upload requested; KYC step reopened in Partner app.');
+      } else {
+        toast.info('Application rejected; worker may re-apply after 7 days.');
+      }
     },
     onError: (err: Error) => {
-      setNotice(err.message);
+      toast.error(err.message);
     },
   });
 
   if (isLoading || !data) {
-    return <div className="p-8 text-[14px]" style={{ color: 'var(--zg-text-secondary)' }}>Loading worker verification...</div>;
+    return <DetailPageSkeleton />;
   }
 
   const { worker, lockedByOther } = data;
@@ -88,7 +90,7 @@ export function WorkerVerificationPage() {
           </div>
           <button
             type="button"
-            onClick={() => setNotice(`Opened direct message thread with ${worker.name}.`)}
+            onClick={() => toast.info(`Opened direct message thread with ${worker.name}.`)}
             className="zg-btn-secondary px-4 py-2 text-[13px] inline-flex items-center gap-2"
           >
             <MessageSquare className="w-4 h-4" />
@@ -101,13 +103,6 @@ export function WorkerVerificationPage() {
         <div className="zg-card px-4 py-3 text-[13px] font-bold flex items-center gap-2" style={{ borderColor: 'var(--zg-warning)', color: 'var(--zg-warning)' }}>
           <Lock className="w-4 h-4" />
           <span>Currently under review by {lockedByOther}. Actions are locked to prevent conflicts.</span>
-        </div>
-      )}
-
-      {notice && (
-        <div className="zg-card px-4 py-3 text-[13px] font-semibold flex items-center justify-between" style={{ borderColor: 'var(--zg-info)', color: 'var(--zg-info)' }}>
-          <span>{notice}</span>
-          <button type="button" onClick={() => setNotice('')} className="underline text-[12px]">Dismiss</button>
         </div>
       )}
 
