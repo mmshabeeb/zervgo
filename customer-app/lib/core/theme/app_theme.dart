@@ -1,17 +1,20 @@
-import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
+﻿import 'package:flutter/material.dart';
 
 import 'tokens.dart';
 
 class AppTheme {
   AppTheme._();
 
+  /// Bundled Plus Jakarta Sans (assets/fonts) so the app is correct offline.
+  static const fontFamily = 'PlusJakartaSans';
+
   static ThemeData light() => _build(ZPalette.light, Brightness.light);
   static ThemeData dark() => _build(ZPalette.dark, Brightness.dark);
 
   static ThemeData _build(ZPalette p, Brightness b) {
     final base = ThemeData(brightness: b, useMaterial3: true);
-    final text = GoogleFonts.plusJakartaSansTextTheme(base.textTheme).apply(
+    final text = base.textTheme.apply(
+      fontFamily: fontFamily,
       bodyColor: p.text,
       displayColor: p.text,
     );
@@ -47,8 +50,11 @@ class AppTheme {
         elevation: 0,
         scrolledUnderElevation: 0,
         centerTitle: true,
-        titleTextStyle: GoogleFonts.plusJakartaSans(
-            fontSize: 17, fontWeight: FontWeight.w800, color: p.text),
+        titleTextStyle: TextStyle(
+            fontFamily: fontFamily,
+            fontSize: 17,
+            fontWeight: FontWeight.w800,
+            color: p.text),
       ),
       cardTheme: CardThemeData(
         color: p.surface,

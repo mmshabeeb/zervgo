@@ -1,4 +1,4 @@
-import 'dart:async';
+﻿import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -8,7 +8,7 @@ import '../../core/theme/tokens.dart';
 import '../../core/widgets/brand.dart';
 import '../../state/providers.dart';
 
-/// 1. Splash — max 1.5 s, then routes per token / onboarding_seen.
+/// 1. Splash â€” max 1.5 s, then routes per token / onboarding_seen.
 class SplashScreen extends ConsumerStatefulWidget {
   const SplashScreen({super.key, this.duration = const Duration(milliseconds: 1400)});
   final Duration duration;
@@ -101,7 +101,7 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
                 borderRadius: BorderRadius.circular(3),
                 child: AnimatedBuilder(
                   animation: _c,
-                  builder: (_, __) => LinearProgressIndicator(
+                  builder: (_, _) => LinearProgressIndicator(
                     value: _c.value,
                     minHeight: 3,
                     backgroundColor: dark ? ZColors.darkLine : ZColors.lightLine,

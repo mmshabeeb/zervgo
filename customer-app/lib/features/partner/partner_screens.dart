@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
@@ -84,7 +84,7 @@ class _Body extends ConsumerWidget {
                     style: const TextStyle(
                         color: Colors.white, fontWeight: FontWeight.w800, fontSize: 22)),
                 const SizedBox(height: 2),
-                Text('${cat?.name ?? p.skillLabel} · ${p.years} yrs experience',
+                Text('${cat?.name ?? p.skillLabel} Â· ${p.years} yrs experience',
                     style: TextStyle(color: Colors.white.withValues(alpha: .8), fontSize: 13)),
                 const SizedBox(height: 6),
                 Row(mainAxisSize: MainAxisSize.min, children: [
@@ -163,7 +163,7 @@ class _Body extends ConsumerWidget {
                     scrollDirection: Axis.horizontal,
                     padding: const EdgeInsets.symmetric(horizontal: ZSpace.screenPad),
                     itemCount: p.galleryCount.clamp(0, 6),
-                    separatorBuilder: (_, __) => const SizedBox(width: 10),
+                    separatorBuilder: (_, _) => const SizedBox(width: 10),
                     itemBuilder: (_, i) => Semantics(
                       button: true,
                       label: 'Open work photo ${i + 1}',
@@ -406,7 +406,7 @@ class _ReviewsScreenState extends ConsumerState<ReviewsScreen> {
                   : ListView.separated(
                       padding: const EdgeInsets.all(ZSpace.screenPad),
                       itemCount: list.length,
-                      separatorBuilder: (_, __) => const SizedBox(height: 10),
+                      separatorBuilder: (_, _) => const SizedBox(height: 10),
                       itemBuilder: (_, i) => ReviewTile(list[i]),
                     ),
             ),

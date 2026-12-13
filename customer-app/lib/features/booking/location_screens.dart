@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -294,7 +294,7 @@ class _LocationScreenState extends ConsumerState<LocationScreen> {
                           sel != null
                               ? '${sel.oneLine} ${sel.pincode}'
                               : _place == null
-                                  ? 'Finding address…'
+                                  ? 'Finding addressâ€¦'
                                   : '${_place!.name}, ${_place!.area} ${_place!.pincode}',
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
@@ -528,6 +528,7 @@ class SavedAddressesScreen extends ConsumerWidget {
                           onSelected: (v) async {
                             final n = ref.read(addressesProvider.notifier);
                             if (v == 'default') await n.setDefault(a.id);
+                            if (!context.mounted) return;
                             if (v == 'delete') {
                               final ok = await confirmDialog(context,
                                   title: 'Delete address?',

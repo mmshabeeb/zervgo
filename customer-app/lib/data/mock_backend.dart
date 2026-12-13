@@ -115,7 +115,6 @@ class MockBackend {
   final List<NotificationItem> _notifications = [];
   final Map<String, String> _otps = {}; // orderId -> plain OTP (hash in prod)
   final Map<String, DateTime> _due = {}; // orderId -> next simulated step
-  final Map<String, int> _otpAttempts = {};
   final Map<String, String> _idempotency = {};
   final Map<String, int> _reviewsByOrder = {};
   final List<_PendingReply> _replies = [];

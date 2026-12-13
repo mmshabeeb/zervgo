@@ -9,6 +9,10 @@
     "dev:admin": "npm --workspace=admin-panel run dev",
     "build:admin": "npm --workspace=admin-panel run build",
     "test:admin": "npm --workspace=admin-panel run test",
-    "typecheck:admin": "npm --workspace=admin-panel run typecheck"
+    "typecheck:admin": "npm --workspace=admin-panel run typecheck",
+    "dev:backend": "npm --workspace=backend run start:dev",
+    "build:backend": "npm --workspace=backend run build",
+    "test:backend": "npm --workspace=backend run test:e2e",
+    "typecheck:backend": "npm --workspace=backend run typecheck"
   }
 }

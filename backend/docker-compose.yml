@@ -1,0 +1,22 @@
+services:
+  postgres:
+    image: postgis/postgis:16-3.4
+    container_name: zervgo-postgres
+    environment:
+      POSTGRES_USER: zervgo
+      POSTGRES_PASSWORD: zervgo_dev_password
+      POSTGRES_DB: zervgo
+    ports:
+      - "5432:5432"
+    volumes:
+      - zervgo_pgdata:/var/lib/postgresql/data
+      - ./db/migrations/001_init.sql:/docker-entrypoint-initdb.d/001_init.sql:ro
+
+  redis:
+    image: redis:7-alpine
+    container_name: zervgo-redis
+    ports:
+      - "6379:6379"
+
+volumes:
+  zervgo_pgdata:

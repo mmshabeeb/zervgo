@@ -1,4 +1,4 @@
-import 'dart:async';
+﻿import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
@@ -28,7 +28,7 @@ class PrefKeys {
   static const pushEnabled = 'push_enabled';
 }
 
-/// Bumped whenever the (mock) server state changes — either through a user
+/// Bumped whenever the (mock) server state changes â€” either through a user
 /// action or through the simulated professional's timers. Providers that
 /// mirror server state watch it. Stands in for the WebSocket push channel.
 class LiveRevision extends Notifier<int> {
@@ -250,16 +250,16 @@ class PartnerQuery {
       );
 
   @override
-  bool operator ==(Object o) =>
-      o is PartnerQuery &&
-      o.categoryId == categoryId &&
-      o.sort == sort &&
-      o.availableNow == availableNow &&
-      o.maxDistanceKm == maxDistanceKm &&
-      o.minRating == minRating &&
-      o.maxHourlyPaise == maxHourlyPaise &&
-      o.topRatedOnly == topRatedOnly &&
-      o.featuredOnly == featuredOnly;
+  bool operator ==(Object other) =>
+      other is PartnerQuery &&
+      other.categoryId == categoryId &&
+      other.sort == sort &&
+      other.availableNow == availableNow &&
+      other.maxDistanceKm == maxDistanceKm &&
+      other.minRating == minRating &&
+      other.maxHourlyPaise == maxHourlyPaise &&
+      other.topRatedOnly == topRatedOnly &&
+      other.featuredOnly == featuredOnly;
 
   @override
   int get hashCode => Object.hash(categoryId, sort, availableNow, maxDistanceKm,
@@ -447,13 +447,13 @@ class SlotKey {
   final DateTime date;
   final int hours;
   @override
-  bool operator ==(Object o) =>
-      o is SlotKey &&
-      o.partnerId == partnerId &&
-      o.hours == hours &&
-      o.date.year == date.year &&
-      o.date.month == date.month &&
-      o.date.day == date.day;
+  bool operator ==(Object other) =>
+      other is SlotKey &&
+      other.partnerId == partnerId &&
+      other.hours == hours &&
+      other.date.year == date.year &&
+      other.date.month == date.month &&
+      other.date.day == date.day;
   @override
   int get hashCode => Object.hash(partnerId, date.year, date.month, date.day, hours);
 }

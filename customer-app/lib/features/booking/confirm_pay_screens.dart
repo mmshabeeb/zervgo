@@ -1,4 +1,4 @@
-import 'dart:async';
+﻿import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -22,7 +22,7 @@ String _scheduleLine(BookingDraft d, Partner p) {
     BookingMode.singleDay => d.dayPart == DayPart.half ? 'Half day' : 'Full day',
     BookingMode.multiDay => '${dates.length} days',
   };
-  return '$when · ${Fmt.hourLabel(d.startHour!)} · $dur';
+  return '$when Â· ${Fmt.hourLabel(d.startHour!)} Â· $dur';
 }
 
 /// 15. Confirm and pay
@@ -140,7 +140,7 @@ class _ConfirmPayScreenState extends ConsumerState<ConfirmPayScreen> {
                 const SizedBox(width: 12),
                 Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text('${cat?.name ?? p.skillLabel} · ${p.name}',
+                    Text('${cat?.name ?? p.skillLabel} Â· ${p.name}',
                         style: TextStyle(fontWeight: FontWeight.w800, fontSize: 14.5, color: z.text)),
                     const SizedBox(height: 2),
                     Text(_scheduleLine(d, p),
@@ -236,7 +236,7 @@ class _ConfirmPayScreenState extends ConsumerState<ConfirmPayScreen> {
                   const SizedBox(height: 8),
                   TextButton(
                       onPressed: () {
-                        // Typical cause: slot taken or an expired promo → go back and fix.
+                        // Typical cause: slot taken or an expired promo â†’ go back and fix.
                         if (e is ApiException && e.code.startsWith('promo')) {
                           ref.read(bookingDraftProvider.notifier).setPromo(null);
                         } else {
@@ -250,7 +250,7 @@ class _ConfirmPayScreenState extends ConsumerState<ConfirmPayScreen> {
                 data: (q) => Column(children: [
                   PriceRow(q.label, Money.rupees(q.subtotalPaise)),
                   if (q.promoPaise > 0)
-                    PriceRow('Promo ${q.promoCode}', '−${Money.rupees(q.promoPaise)}',
+                    PriceRow('Promo ${q.promoCode}', 'âˆ’${Money.rupees(q.promoPaise)}',
                         valueColor: z.success),
                   Divider(color: z.line, height: 18),
                   PriceRow('Total payable', Money.rupees(q.totalPaise), bold: true),
@@ -409,7 +409,7 @@ class _PaymentSheetState extends State<_PaymentSheet> {
                 onPressed: _processing ? null : () => Navigator.pop(context),
                 icon: const Icon(Icons.close_rounded)),
           ]),
-          Text('${o.payMethod.title} · Order ${o.id}',
+          Text('${o.payMethod.title} Â· Order ${o.id}',
               style: TextStyle(color: z.textSecondary, fontSize: 13)),
           const SizedBox(height: 16),
           ZCard(
@@ -421,7 +421,7 @@ class _PaymentSheetState extends State<_PaymentSheet> {
               Expanded(
                   child: Text(
                       o.payMethod == PayMethod.card
-                          ? 'Visa •••• 4242'
+                          ? 'Visa â€¢â€¢â€¢â€¢ 4242'
                           : 'aarav@okhdfcbank (UPI)',
                       style: TextStyle(fontWeight: FontWeight.w700, color: z.text))),
             ]),
@@ -438,7 +438,7 @@ class _PaymentSheetState extends State<_PaymentSheet> {
                 child: Text('Demo: simulate failed payment', style: TextStyle(color: z.textMuted))),
           ],
           Center(
-              child: Text('Mock gateway · no real money is charged',
+              child: Text('Mock gateway Â· no real money is charged',
                   style: TextStyle(fontSize: 11, color: z.textMuted))),
         ]),
       ),
@@ -499,9 +499,10 @@ class _RequestSentScreenState extends ConsumerState<RequestSentScreen> {
 
     if (o.status.stage >= 1 && !_navigated) {
       _navigated = true;
+      final router = GoRouter.of(context);
       WidgetsBinding.instance.addPostFrameCallback((_) async {
         await Future<void>.delayed(const Duration(milliseconds: 1600));
-        if (mounted) context.go('/orders/${o.id}');
+        if (mounted) router.go('/orders/${o.id}');
       });
     }
 
@@ -526,7 +527,7 @@ class _RequestSentScreenState extends ConsumerState<RequestSentScreen> {
             _ => 'Request sent',
           };
     final body = accepted
-        ? '${o.partnerName.split(' ').first} accepted your request. Taking you to your booking…'
+        ? '${o.partnerName.split(' ').first} accepted your request. Taking you to your bookingâ€¦'
         : failed
             ? (o.refundPaise > 0
                 ? '${o.partnerName.split(' ').first} could not take this job. A full refund of ${Money.rupees(o.refundPaise)} will reach your original payment method within 5 minutes.'

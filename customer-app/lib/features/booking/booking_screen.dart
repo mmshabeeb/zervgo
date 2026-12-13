@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -14,7 +14,7 @@ import '../../state/providers.dart';
 DateTime _d(DateTime t) => DateTime(t.year, t.month, t.day);
 bool _same(DateTime a, DateTime b) => a.year == b.year && a.month == b.month && a.day == b.day;
 
-/// 11 + 12. Booking · Hourly / Single day / Multiple days
+/// 11 + 12. Booking Â· Hourly / Single day / Multiple days
 class BookingScreen extends ConsumerStatefulWidget {
   const BookingScreen({super.key, required this.partnerId});
   final String partnerId;
@@ -52,7 +52,7 @@ class _BookingScreenState extends ConsumerState<BookingScreen> {
     final b = ref.read(backendProvider);
     if (!b.dayBookable(p, d)) return false;
     final today = _d(DateTime.now());
-    // "Schedule" mode: partner not available now ⇒ only future dates.
+    // "Schedule" mode: partner not available now â‡’ only future dates.
     if (_same(d, today) && !p.isAvailableNow) return false;
     return true;
   }
@@ -122,7 +122,7 @@ class _BookingScreenState extends ConsumerState<BookingScreen> {
                     const SizedBox(height: 2),
                     Row(children: [
                       Flexible(
-                          child: Text('${cat?.name ?? p.skillLabel} · ',
+                          child: Text('${cat?.name ?? p.skillLabel} Â· ',
                               overflow: TextOverflow.ellipsis,
                               style: TextStyle(fontSize: 12.5, color: z.textSecondary))),
                       Icon(Icons.star_rounded, size: 14, color: z.warning),
@@ -196,7 +196,7 @@ class _BookingScreenState extends ConsumerState<BookingScreen> {
                 child: ListView.separated(
                   scrollDirection: Axis.horizontal,
                   itemCount: 14,
-                  separatorBuilder: (_, __) => const SizedBox(width: 8),
+                  separatorBuilder: (_, _) => const SizedBox(width: 8),
                   itemBuilder: (_, i) {
                     final day = _d(DateTime.now()).add(Duration(days: i));
                     final enabled = _dateEnabled(p, day);
@@ -222,7 +222,7 @@ class _BookingScreenState extends ConsumerState<BookingScreen> {
                   Expanded(
                     child: _OptionTile(
                       title: 'Full day',
-                      subtitle: '8 hours · ${Money.rupees(p.dailyPaise)}',
+                      subtitle: '8 hours Â· ${Money.rupees(p.dailyPaise)}',
                       selected: d.dayPart == DayPart.full,
                       onTap: () {
                         final n = ref.read(bookingDraftProvider.notifier);
@@ -235,7 +235,7 @@ class _BookingScreenState extends ConsumerState<BookingScreen> {
                   Expanded(
                     child: _OptionTile(
                       title: 'Half day',
-                      subtitle: '4 hours · ${Money.rupees(p.halfDayPaise)}',
+                      subtitle: '4 hours Â· ${Money.rupees(p.halfDayPaise)}',
                       selected: d.dayPart == DayPart.half,
                       onTap: () {
                         final n = ref.read(bookingDraftProvider.notifier);
@@ -268,8 +268,8 @@ class _BookingScreenState extends ConsumerState<BookingScreen> {
                         style: TextStyle(fontSize: 12.5, color: z.textSecondary)),
                     Text(
                         d.dates.length == 1
-                            ? '${Fmt.dayShort(d.dates.first)} · 1 day'
-                            : '${Fmt.dayShort(d.dates.first)} to ${Fmt.dayShort(d.dates.last)} · ${d.dates.length} days',
+                            ? '${Fmt.dayShort(d.dates.first)} Â· 1 day'
+                            : '${Fmt.dayShort(d.dates.first)} to ${Fmt.dayShort(d.dates.last)} Â· ${d.dates.length} days',
                         style: TextStyle(fontWeight: FontWeight.w800, color: z.text)),
                   ]),
                 ),
@@ -366,7 +366,7 @@ class _BookingScreenState extends ConsumerState<BookingScreen> {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(fontSize: 12, color: z.textSecondary)),
-                Text(price != null && d.dates.isNotEmpty ? Money.rupees(price.totalPaise) : '—',
+                Text(price != null && d.dates.isNotEmpty ? Money.rupees(price.totalPaise) : 'â€”',
                     style: TextStyle(fontWeight: FontWeight.w800, fontSize: 21, color: z.text)),
               ]),
             ),
@@ -517,7 +517,7 @@ class _RangeCalendar extends StatelessWidget {
   }
 
   void _tap(DateTime day) {
-    // Complete or empty selection → start a new range.
+    // Complete or empty selection â†’ start a new range.
     if (selected.isEmpty || selected.length > 1 || day.isBefore(selected.first)) {
       onChanged([day], null);
       return;
