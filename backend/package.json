@@ -1,0 +1,9 @@
+{
+  "name": "@zervgo/backend",
+  "private": true,
+  "version": "1.0.0",
+  "description": "ZervGo Platform REST API (NestJS + PostgreSQL/PostGIS + Redis + BullMQ)",
+  "scripts": {
+    "build": "echo 'Backend build scheduled for Milestone 4'"
+  }
+}

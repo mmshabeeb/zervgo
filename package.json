@@ -1,0 +1,14 @@
+{
+  "name": "zervgo-platform",
+  "private": true,
+  "workspaces": [
+    "admin-panel",
+    "backend"
+  ],
+  "scripts": {
+    "dev:admin": "npm --workspace=admin-panel run dev",
+    "build:admin": "npm --workspace=admin-panel run build",
+    "test:admin": "npm --workspace=admin-panel run test",
+    "typecheck:admin": "npm --workspace=admin-panel run typecheck"
+  }
+}
